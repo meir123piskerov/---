@@ -1,32 +1,41 @@
+import sqlite3
+
 import csv
-from fastapi import FastAPI
+from fastapi import FastAPI, File, UploadFile
 import uvicorn
+import codecs
+import db
+from data import obj
 
 app = FastAPI()
 
-building_a = []
-for i in range(10):
-    room = []
-    for j in range(8):
-        a = 'bed'
-        room.append(a)
-    building_a.append(room)
-for i in building_a:
-    print(i)
-# @app.get('/all')
-# def all_solders():
-#     with open("hayal_300_no_status.csv", mode="r", encoding="utf-8") as file:
-#         reader = csv.reader(file)
-#         for row in reader:
-#             print(row)
 
-@app.get('/all')
-def all_solders():
-    with open("hayal_300_no_status.csv", mode="r", encoding="utf-8") as file:
-        reader = csv.DictReader(file)
-        for row in reader:
-            print(row["מספר אישי"], row["שם פרטי"],row["שם משפחה"],row["מין"],row["עיר מגורים"],row["מרחק מהבסיס"])
+@app.post("/assignWithCsv")
+def upload(file: UploadFile = File(...)):
+    csvReader = csv.DictReader(codecs.iterdecode(file.file, 'utf-8'))
+    data = {}
+    count = 1
+    for rows in csvReader:
+        key = count
+        data[key] = rows
+        count += 1
+
+    file.file.close()
+    return data
 
 
+@app.get('/search/{solider_id}')
+def get_solider_by_id(solider_id: int):
+    obj_all = obj()
+    return {"solider_id": obj_all['מספר אישי'] == solider_id}
 
-uvicorn.run(app, host='localhost', port=8021)
+
+@app.get('/waitingList')
+def waiting_list():
+    obj_all = obj()
+    for i in obj_all:
+        if i['סטטטוס'] == 'ברשימת המתנה':
+            print(i)
+
+
+uvicorn.run(app, host="localhost", port=5000)
